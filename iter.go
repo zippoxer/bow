@@ -1,6 +1,7 @@
 package bow
 
 import (
+	"reflect"
 	"runtime"
 
 	"github.com/dgraph-io/badger/v2"
@@ -55,6 +56,11 @@ func (it *Iter) Next(result interface{}) bool {
 			if err != nil {
 				return err
 			}
+		}
+		// Decoders such as encoding/json reuse existing maps. Start each
+		// record with a fresh value so previous results stay independent.
+		if dst := reflect.Indirect(reflect.ValueOf(result)); dst.CanSet() {
+			dst.Set(reflect.Zero(dst.Type()))
 		}
 		err = it.bucket.db.codec.Unmarshal(v, result)
 		if err != nil {
