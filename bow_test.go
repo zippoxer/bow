@@ -339,3 +339,33 @@ func tempfile(prefix string) string {
 	}
 	return f.Name()
 }
+
+func TestIterDoesNotMergeMaps(t *testing.T) {
+	type entry struct {
+		ID    string `bow:"key"`
+		Names map[string]string
+	}
+	db := OpenTestDB(t)
+	defer db.Drop()
+	want := []entry{
+		{"a", map[string]string{"first": "one"}},
+		{"b", map[string]string{"second": "two"}},
+	}
+	for _, e := range want {
+		db.Put("entries", e)
+	}
+
+	iter := db.DB().Bucket("entries").Iter()
+	defer iter.Close()
+	var got []entry
+	var e entry
+	for iter.Next(&e) {
+		got = append(got, e)
+	}
+	if err := iter.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
